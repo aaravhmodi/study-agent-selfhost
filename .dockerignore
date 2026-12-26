@@ -1,0 +1,14 @@
+.venv/
+.venv312/
+.browser-use-venv/
+.codex/
+.git/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+data/
+browser-profile/
+browser/
+docs/

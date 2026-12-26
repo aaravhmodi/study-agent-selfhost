@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>StudyAgent</title>
+<!-- An open book with a bookmark, inline so the page stays one file wherever it is served. -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d1b18'/%3E%3Cpath d='M16 10.5C13 8.3 9 8 5.5 9v14c3.5-1 7.5-.7 10.5 1.5z' fill='%23f7f4ee'/%3E%3Cpath d='M16 10.5C19 8.3 23 8 26.5 9v14c-3.5-1-7.5-.7-10.5 1.5z' fill='%23ddd5c6'/%3E%3Cpath d='M20.5 7h4v9l-2-2-2 2z' fill='%23d9472b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+/* Paper, ink and one red pencil. Rules instead of cards, no decorative motion. */
+:root{
+  --paper:#f7f4ee;--sheet:#fffdf8;--ink:#1d1b18;--ink-2:#55504a;--ink-3:#8a8379;
+  --rule:#e3ddd2;--rule-2:#cfc7b9;--pencil:#b4381f;--pencil-wash:#f6e3dc;
+  --ok:#2f6b47;--ok-wash:#e4efe6;--warn:#9a5b06;--warn-wash:#f6ecd9;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+button,select,textarea,input{font:inherit;color:inherit}
+button:not(:disabled){cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.6}
+:focus-visible{outline:2px solid var(--pencil);outline-offset:2px}
+::selection{background:var(--pencil-wash)}
+a{color:var(--ink);text-decoration-color:var(--rule-2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--pencil)}
+.hidden{display:none!important}
+.muted{color:var(--ink-3)}
+.mono{font-family:var(--mono);font-size:.92em}
+
+.shell{max-width:1120px;margin:auto;padding:0 28px 96px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:26px 0 14px;border-bottom:2px solid var(--ink)}
+.wordmark{font:600 22px/1 var(--serif);letter-spacing:-.2px}
+.wordmark em{font-style:italic;font-weight:400;color:var(--pencil)}
+.header-links{display:flex;gap:18px;font-size:13px}
+.status-line{margin:10px 0 0;font:13px/1.5 var(--mono);color:var(--ink-2)}
+.status-line b{color:var(--ink);font-weight:500}
+.refresh-line{margin:2px 0 0;font:13px/1.5 var(--mono);color:var(--ink-2)}
+.refresh-line .quiet-button{font:inherit}
+.refresh-line .quiet-button:disabled{opacity:.5;cursor:default;text-decoration:none}
+.job-panel{margin:12px 0 0;padding:12px 14px;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet)}
+.job-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.job-head b{font-weight:600}
+.job-head .mono{color:var(--ink-3)}
+.job-head .quiet-button{margin-left:auto;font-size:13px}
+.job-panel.done .job-head b{color:var(--ok)}
+.job-panel.failed .job-head b{color:var(--pencil)}
+.job-result{margin:6px 0 0}
+.job-log{max-height:230px;overflow:auto;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--rule);list-style:none;font:12.5px/1.65 var(--mono);color:var(--ink-2)}
+.job-log time{color:var(--ink-3);margin-right:10px}
+.job-log .warning{color:var(--warn)}
+.job-log:empty{display:none}
+
+.label{margin:0;font:600 11.5px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+h2{margin:2px 0 0;font:500 24px/1.2 var(--serif);letter-spacing:-.2px}
+.section{padding:28px 0;border-bottom:1px solid var(--rule)}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;margin-bottom:14px;flex-wrap:wrap}
+
+.ask-box{display:grid;gap:10px}
+textarea,select{border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);padding:12px 14px;outline:none}
+textarea{width:100%;min-height:96px;resize:vertical;line-height:1.55;font-size:15.5px}
+textarea:focus,select:focus{border-color:var(--ink);outline:none;box-shadow:inset 0 0 0 1px var(--ink)}
+.ask-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ask-box.dropping textarea{outline:2px dashed var(--pencil);outline-offset:2px;background:var(--pencil-wash)}
+.attached{display:flex;flex-wrap:wrap;gap:10px}
+.attached:empty{display:none}
+.attached figure{position:relative;margin:0;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);padding:4px}
+.attached img{display:block;max-height:84px;max-width:150px}
+.attached button{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule-2);background:var(--sheet);font:600 13px/1 var(--sans);color:var(--ink-2);cursor:pointer;padding:0}
+.attached button:hover{color:var(--pencil);border-color:var(--pencil)}
+.turn-images{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.turn-images details{margin:0}
+.turn-images summary{list-style:none;cursor:pointer}
+.turn-images summary::-webkit-details-marker{display:none}
+.turn-images img{display:block;max-height:120px;max-width:220px;border:1px solid var(--rule-2);border-radius:3px;background:#fff}
+.turn-images .read{max-width:70ch;margin:6px 0 0;padding:8px 10px;border-left:2px solid var(--rule-2);font:12.5px/1.55 var(--mono);color:var(--ink-2);white-space:pre-wrap}
+.ask-row select{padding:9px 12px}
+.hint{margin-left:auto;font:12px var(--mono);color:var(--ink-3)}
+
+.primary-button,.secondary-button,.quiet-button{display:inline-flex;align-items:center;gap:8px;border-radius:3px;padding:9px 16px;font-size:14px;font-weight:500;white-space:nowrap}
+.primary-button{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
+.primary-button:hover:not(:disabled){background:#3a3631}
+.secondary-button{background:transparent;border:1px solid var(--rule-2)}
+.secondary-button:hover:not(:disabled){border-color:var(--ink)}
+.quiet-button{border:0;background:none;padding:0;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.quiet-button:hover{color:var(--ink);text-decoration-color:var(--pencil)}
+.spinner{width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.try{margin:12px 0 0;font-size:13.5px;color:var(--ink-3)}
+.try button{border:0;background:none;padding:0;margin:0 0 0 2px;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.try button:hover{color:var(--ink);text-decoration-color:var(--pencil)}
+.loading{font:13px var(--mono);color:var(--ink-3);padding:8px 0}
+.waiting{margin-top:22px;padding:14px 0;border-top:1px solid var(--rule);font:13.5px/1.6 var(--mono);color:var(--ink-2)}
+.waiting .slow{display:block;color:var(--ink-3)}
+
+.answer-wrap{margin-top:12px}
+.turn{margin-top:28px;padding-top:20px;border-top:1px solid var(--rule)}
+.turn-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.turn-head .label{grid-column:1}
+.turn-question{grid-column:1;font:500 17px/1.45 var(--serif);color:var(--ink)}
+.turn-head:hover .turn-question{text-decoration:underline;text-decoration-color:var(--pencil);text-underline-offset:3px}
+.turn-preview{grid-column:1;display:none;color:var(--ink-3);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turn-toggle{grid-column:2;grid-row:1 / span 3;align-self:center;font:12px var(--mono);color:var(--ink-3)}
+.turn-toggle::after{content:"Hide answer"}
+.turn.collapsed .turn-toggle::after{content:"Show answer"}
+.turn.collapsed .turn-preview{display:block}
+.turn.collapsed .turn-body{display:none}
+.turn.collapsed{padding-bottom:4px}
+.thread-tools{margin:18px 0 0;font-size:13px;color:var(--ink-3)}
+.row.current b{color:var(--pencil)}
+.answer-meta{font:12.5px var(--mono);color:var(--ink-3);margin-bottom:8px}
+.answer{font-size:16px;line-height:1.7;max-width:70ch;overflow-wrap:anywhere;min-width:0}
+/* Nothing in a tutor answer may widen the page: wide content scrolls inside its own box. */
+.turn,.turn-body,.answer-wrap{min-width:0;max-width:100%}
+.answer img{max-width:100%;height:auto}
+.answer.plain{white-space:pre-wrap}
+.answer h1,.answer h2,.answer h3{font-family:var(--serif);color:var(--ink);line-height:1.25}
+.answer h1{font-size:26px;font-weight:500;margin:28px 0 8px}
+.answer h2{font-size:22px;font-weight:500;margin:34px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.answer h3{font-size:18px;font-weight:600;margin:24px 0 4px}
+.answer p{margin:10px 0}
+.answer strong{font-weight:600}
+.answer ul,.answer ol{padding-left:24px}
+.answer li{margin:5px 0}
+.answer li::marker{color:var(--ink-3)}
+.answer blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--pencil);color:var(--ink-2)}
+.answer table{border-collapse:collapse;margin:16px 0;font-size:14.5px;display:block;max-width:100%;overflow-x:auto}
+.answer th,.answer td{padding:7px 12px;border:1px solid var(--rule);text-align:left;vertical-align:top}
+.answer th{background:var(--sheet);font-weight:600}
+.answer code{font:.9em var(--mono);background:var(--sheet);border:1px solid var(--rule);border-radius:2px;padding:0 4px}
+.answer pre{background:var(--sheet);border:1px solid var(--rule);padding:12px;overflow-x:auto}
+.answer pre code{border:0;padding:0;background:none}
+.code-block{margin:14px 0;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);max-width:80ch}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 8px 5px 12px;border-bottom:1px solid var(--rule);font:600 11.5px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.code-copy{border:0;background:none;padding:2px 6px;font:500 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink-2);cursor:pointer;border-radius:2px}
+.code-copy:hover{color:var(--ink);background:var(--paper)}
+.answer .code-block pre{margin:0;border:0;background:none;padding:12px 14px;font:13.5px/1.6 var(--mono);tab-size:2}
+.answer .code-block pre code{font:inherit}
+.code-block.output{background:var(--paper);border-style:dashed}
+.code-block.output pre{color:var(--ink-2)}
+.hljs-comment,.hljs-quote{color:var(--ink-3);font-style:italic}
+.hljs-keyword,.hljs-selector-tag,.hljs-meta{color:var(--pencil)}
+.hljs-string,.hljs-regexp,.hljs-attr{color:var(--ok)}
+.hljs-number,.hljs-literal,.hljs-symbol{color:#3d6a8a}
+.hljs-title,.hljs-built_in,.hljs-type,.hljs-name{color:#6b4f8a}
+.hljs-operator,.hljs-punctuation{color:var(--ink-2)}
+.answer hr{border:0;border-top:1px solid var(--rule);margin:24px 0}
+.answer .katex{font-size:1.05em}
+.answer .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0;margin:12px 0}
+.answer details{margin:2px 0 14px 24px;border-left:2px solid var(--rule-2);padding:2px 0 2px 14px}
+.answer details[open]{border-left-color:var(--pencil)}
+.answer summary{cursor:pointer;font:500 13.5px var(--sans);color:var(--ink-2);list-style:none;text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px;width:max-content}
+.answer summary:hover{text-decoration-color:var(--pencil)}
+.answer summary::-webkit-details-marker{display:none}
+.answer details[open] .show,.answer details:not([open]) .hide{display:none}
+.answer .cite{font:12px var(--mono);color:var(--ink-3);overflow-wrap:anywhere}
+.answer a.cite{text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.answer a.cite:hover{color:var(--ink);text-decoration-color:var(--pencil)}
+.answer .cite::before{content:"↳ "}
+.answer .online{font:11px var(--mono);color:var(--pencil);border:1px solid currentColor;border-radius:2px;padding:0 3px;margin-left:2px;vertical-align:1px}
+.course-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 16px;padding:12px;border:1px solid var(--rule);background:var(--sheet)}
+.course-upload input[type=file]{max-width:100%;font:13px var(--sans)}
+.sources{margin:28px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-size:13.5px;max-width:70ch}
+.sources ol{margin:6px 0 0;padding-left:22px}
+.sources li{margin:3px 0}
+.sources .where{font:12px var(--mono);color:var(--ink-3);margin-left:6px}
+.figure{margin:20px 0;padding:12px 14px 10px;background:var(--sheet);border:1px solid var(--rule);max-width:70ch}
+.figure figcaption{font:500 15px/1.3 var(--serif);color:var(--ink);margin:0 0 8px}
+.figure .plot{position:relative;height:280px}
+.figure .diagram{overflow-x:auto;text-align:center}
+.figure .diagram svg{max-width:100%;height:auto}
+.figure .diagram .label{font:inherit;letter-spacing:normal;text-transform:none;color:inherit;margin:0}
+.figure .sketch{overflow-x:auto}
+.figure .sketch svg{display:block;margin:0 auto;width:100%;max-width:520px;height:auto;max-height:420px}
+.figure .figure-error{font:12.5px var(--mono);color:var(--ink-3);margin:0}
+.figure.source figcaption .label{display:block;margin-bottom:3px}
+.figure.quiz{padding:14px 16px}
+.quiz .answer>:last-child{margin-bottom:0}
+.quiz-question{font-weight:500}
+.quiz-choices{display:grid;gap:8px;margin-top:12px}
+.quiz-choice{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;padding:9px 12px;background:var(--paper);border:1px solid var(--rule-2);border-radius:3px;cursor:pointer}
+.quiz-choice:hover:not(:disabled){border-color:var(--ink)}
+.quiz-choice:disabled{cursor:default;color:var(--ink-3)}
+.quiz-choice.right:disabled,.quiz-choice.wrong:disabled{color:var(--ink)}
+.quiz-choice .answer p{margin:0}
+.quiz-letter{flex:none;font:600 12.5px var(--mono);color:var(--ink-3)}
+.quiz-choice.right{border-color:var(--ok);background:var(--ok-wash);color:var(--ink)}
+.quiz-choice.right .quiz-letter{color:var(--ok)}
+.quiz-choice.wrong{border-color:var(--pencil);background:var(--pencil-wash);color:var(--ink)}
+.quiz-choice.wrong .quiz-letter{color:var(--pencil)}
+.quiz-answer{display:grid;gap:8px;margin-top:12px;justify-items:start}
+.quiz-answer textarea{min-height:64px;font-size:15px}
+.quiz-answer textarea.code{font:13.5px/1.6 var(--mono);min-height:84px}
+.quiz-answer input{width:12em;padding:8px 10px;border:1px solid var(--rule-2);border-radius:3px;background:var(--paper);font:15px var(--mono)}
+.quiz-answer textarea,.quiz-answer input{background:var(--paper)}
+.quiz-answer [readonly]{color:var(--ink-2);border-style:dashed}
+.quiz-number{display:flex;align-items:baseline;gap:8px}
+.quiz-result{margin-top:12px;padding:10px 12px;border-left:3px solid var(--rule-2);background:var(--paper)}
+.quiz-result.right{border-left-color:var(--ok)}
+.quiz-result.wrong{border-left-color:var(--pencil)}
+.quiz-verdict{margin:0 0 6px;font-weight:600}
+.quiz-result.right .quiz-verdict{color:var(--ok)}
+.quiz-result.wrong .quiz-verdict{color:var(--pencil)}
+.quiz-model{margin-bottom:8px}
+.quiz-model .label,.quiz-why .label{display:block;margin-bottom:2px}
+.quiz-topic{display:block;margin-bottom:6px;font:600 11.5px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.quiz-self{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink-2)}
+.quiz-self button{padding:6px 12px;font-size:13.5px}
+.quiz-self .picked{border-color:var(--ink);font-weight:600}
+.turn-score{margin:0 0 10px;font:13px/1.5 var(--mono);color:var(--ink-2)}
+.turn-score b{color:var(--ink);font-weight:500}
+.practice-course{padding:16px 0;border-top:1px solid var(--rule)}
+.practice-course:first-child{border-top:0;padding-top:4px}
+.practice-course h3{margin:0;font:600 18px/1.3 var(--serif)}
+.practice-line{margin:4px 0 0;font:13px/1.6 var(--mono);color:var(--ink-2)}
+.practice-line b{color:var(--ink);font-weight:500}
+.practice-topics{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:5px;max-width:560px}
+.practice-topics li{display:grid;grid-template-columns:minmax(0,1fr) 120px 52px;gap:10px;align-items:center;font-size:14px}
+.practice-topics .bar{height:6px;background:var(--rule);border-radius:3px;overflow:hidden}
+.practice-topics .bar span{display:block;height:100%;background:var(--ok)}
+.practice-topics .weak .bar span{background:var(--pencil)}
+.practice-topics .count{font:12px var(--mono);color:var(--ink-3);text-align:right}
+.practice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.practice-actions button{padding:7px 13px;font-size:13.5px}
+.today-time{float:right;margin-left:12px;font:500 14px/1.6 var(--mono);color:var(--ink-2)}
+.review-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.review-head p{margin:0;font:13px var(--mono);color:var(--ink-2)}
+.figure.source .source-where{display:block;font:12.5px/1.5 var(--mono);color:var(--ink-2);margin-top:3px;overflow-wrap:anywhere}
+.figure.source .source-page{display:block;margin-top:8px;border:1px solid var(--rule);background:#fff}
+.figure.source .source-page img{display:block;width:100%;height:auto}
+.figure.source .source-note{font:12.5px var(--mono);color:var(--ink-3);margin:8px 0 0}
+.notice{margin-top:18px;padding:10px 14px;border-left:3px solid var(--pencil);background:var(--pencil-wash);font-size:14px}
+
+.index{list-style:none;margin:0;padding:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left}
+.index > :first-child,.row:first-child{border-top:0}
+button.row:hover b{text-decoration:underline;text-decoration-color:var(--pencil);text-underline-offset:3px}
+.row.busy{opacity:.6}
+.row b{font-weight:600}
+.row .sub{display:block;color:var(--ink-2);font-size:13.5px;margin-top:1px}
+.row .side{font:12.5px/1.5 var(--mono);color:var(--ink-3);text-align:right;white-space:nowrap}
+.empty{color:var(--ink-3);padding:8px 0;font-size:14px}
+
+.state{font:12px var(--mono);white-space:nowrap;color:var(--ink-2)}
+.state::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border:1.5px solid currentColor;vertical-align:0}
+.state.overdue{color:var(--pencil)}
+.state.overdue::before{background:currentColor}
+.state.completed{color:var(--ok)}
+.state.completed::before{background:currentColor}
+.state.soon{color:var(--warn)}
+
+.table{width:100%;border-collapse:collapse;font-size:14.5px}
+.table th{text-align:left;font:600 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:0 12px 8px 0;border-bottom:1px solid var(--ink)}
+.table td{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+.table tbody tr:last-child td{border-bottom:0}
+.table td.due{font:13px var(--mono);white-space:nowrap}
+.table tbody tr{cursor:pointer}
+.table tbody tr:hover .link-button{text-decoration:underline;text-decoration-color:var(--pencil);text-underline-offset:3px}
+.table tbody tr.busy{opacity:.6}
+.table tbody tr.done td{color:var(--ink-3)}
+.table tbody tr.done .link-button{color:var(--ink-3)}
+.table td.status-cell{white-space:nowrap}
+.row-action{margin-left:10px;border:0;background:none;padding:0;font:12px var(--mono);color:var(--ink-3);text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px;cursor:pointer}
+.row-action:hover{color:var(--ink);text-decoration-color:var(--pencil)}
+.table .hide-lg{display:none}
+.link-button{border:0;background:none;padding:0;text-align:left;font-weight:500}
+
+.detail{padding:24px;margin:24px 0 0;background:var(--sheet);border:1px solid var(--rule-2)}
+.detail h3{margin:24px 0 6px;font:600 11.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.detail .resource{padding:9px 0;border-top:1px solid var(--rule)}
+.detail .resource:first-child{border-top:0}
+.detail .resource .sub{color:var(--ink-2);font-size:13.5px;margin-top:2px}
+.detail ul{padding-left:20px}
+.detail .note-help{color:var(--ink-2);font-size:13.5px;margin:0 0 8px}
+.detail .note-actions{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+.detail .note-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#course-notes{margin-bottom:10px}
+.detail li{margin:5px 0}
+.detail .type{font:12px var(--mono);color:var(--ink-3);margin-left:4px}
+.detail .stat{margin:6px 0 0;color:var(--ink-2)}
+.detail .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;background:var(--ink);color:var(--paper);border-radius:3px;padding:10px 16px;font-size:14px;z-index:10;max-width:min(560px,calc(100vw - 32px))}
+.toast.show{display:block}
+.to-ask{position:fixed;right:24px;bottom:24px;z-index:5;padding:9px 14px;border:1px solid var(--ink);border-radius:3px;background:var(--sheet);font-size:14px;font-weight:500;box-shadow:0 2px 10px rgba(29,27,24,.12);cursor:pointer}
+.to-ask:hover{background:var(--ink);color:var(--paper)}
+@media (max-width:860px){.to-ask{right:16px;bottom:16px}}
+.sign-in{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--paper)}
+.sign-in[hidden]{display:none}
+.sign-in-card{width:min(340px,100%);display:grid;gap:12px}
+.sign-in-card label{font:13px var(--mono);color:var(--ink-2);margin-top:14px}
+.sign-in-card input{width:100%;padding:10px 12px;border:1px solid var(--rule-2);border-radius:3px;background:var(--sheet);font-size:16px}
+.sign-in-card input:focus{outline:2px solid var(--ink);outline-offset:1px}
+.sign-in-card button{justify-content:center}
+.sign-in-error{margin:0;min-height:1.5em;font-size:13.5px;color:var(--pencil)}
+#sign-out{font-weight:400;text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.toast.error{background:var(--pencil)}
+
+.screen-nav{display:flex;gap:8px 20px;flex-wrap:wrap;padding:16px 0 2px;border-bottom:1px solid var(--rule)}
+.screen-nav button{border:0;background:none;padding:5px 0;color:var(--ink-2);font-size:14px}
+.screen-nav button[aria-current="page"]{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--pencil);text-underline-offset:5px}
+.screen{min-height:55vh}
+
+@media (max-width:860px){.detail{padding:18px;margin-top:16px}.detail .section-head{flex-direction:column}.section-head .label{display:none}.detail .section-head .label{display:block}.shell{padding:0 16px 72px}.hint{display:none}.table .hide-sm{display:none}.table .hide-lg{display:inline}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="wordmark">Study<em>Agent</em></div>
+    <nav class="header-links"><a href="/docs">API docs</a><button type="button" class="link-button" id="sign-out" hidden>Sign out</button></nav>
+  </header>
+  <p class="status-line" id="status-line">Loading your courses…</p>
+  <p class="refresh-line">
+    <button type="button" class="quiet-button" id="job-sync" title="Read LEARN again, then index what is new">Sync LEARN</button>
+    <span aria-hidden="true"> · </span>
+    <button type="button" class="quiet-button" id="job-index" title="Bring the tutor's index in line with the saved course files">Re-index files</button>
+    <span class="hidden" id="job-signin-wrap"><span aria-hidden="true"> · </span><a id="job-signin" target="_blank" rel="noreferrer" title="The server's browser, where you sign in to LEARN. Opens on your Tailscale devices.">LEARN sign-in window</a></span>
+  </p>
+  <section class="job-panel hidden" id="job-panel" aria-label="Sync and index progress">
+    <div class="job-head"><b id="job-title" role="status" aria-live="polite"></b><span class="mono" id="job-time"></span><button type="button" class="quiet-button hidden" id="job-hide">Hide</button></div>
+    <p class="job-result hidden" id="job-queue" aria-live="polite"></p>
+    <p class="job-result hidden" id="job-result"></p>
+    <ol class="job-log" id="job-log" aria-label="Steps so far"></ol>
+  </section>
+
+  <nav class="screen-nav" id="screen-nav" aria-label="Dashboard screens">
+    <button type="button" data-screen="ask">Ask</button>
+    <button type="button" data-screen="today">Today</button>
+    <button type="button" data-screen="upcoming">Coming up</button>
+    <button type="button" data-screen="practice">Practice</button>
+    <button type="button" data-screen="courses">Courses</button>
+    <button type="button" data-screen="chats">Recent chats</button>
+    <button type="button" data-screen="activity">Activity</button>
+  </nav>
+  <main>
+    <div id="screen-ask" class="screen">
+      <section class="section" aria-labelledby="ask-title">
+        <div class="section-head"><h2 id="ask-title">Ask about a lecture or topic</h2><button type="button" class="quiet-button hidden" id="chat-new">New chat</button></div>
+        <div class="ask-box">
+          <textarea id="chat-question" placeholder="e.g. Explain shear force, or what did Lecture 3 of SYDE 252 cover?"></textarea>
+          <div class="attached" id="chat-images" aria-label="Attached pictures"></div>
+          <div class="ask-row">
+            <select id="chat-course" aria-label="Course"><option value="">All courses</option></select>
+            <select id="chat-depth" aria-label="Answer length" title="Quick summary: the gist in a few bullets. Study guide: every concept taught in full, with worked examples and practice questions."><option value="detailed">Study guide</option><option value="quick">Quick summary</option></select>
+            <button class="primary-button" id="chat-ask"><span data-label>Ask</span></button>
+            <button type="button" class="quiet-button" id="chat-attach" title="Or paste a screenshot, or drop a picture on the box">Add a picture</button>
+            <input type="file" id="chat-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+            <span class="hint">Ctrl+Enter</span>
+          </div>
+        </div>
+        <p class="try" id="try"></p>
+        <p class="thread-tools hidden" id="thread-tools"><button type="button" class="quiet-button" data-collapse-all>Collapse all</button><span aria-hidden="true"> · </span><button type="button" class="quiet-button" data-expand-all>Expand all</button></p>
+        <div id="chat-thread" aria-live="polite"></div>
+      </section>
+      <section id="detail" class="detail hidden" aria-live="polite"><div id="detail-content"></div></section>
+    </div>
+    <div id="screen-upcoming" class="screen hidden">
+      <section class="section" aria-labelledby="due-title">
+        <div class="section-head"><h2 id="due-title">Coming up</h2><span class="label">Open one for what to study</span></div>
+        <div id="assessments"><p class="loading">Loading…</p></div>
+      </section>
+      <section id="upcoming-detail" class="detail hidden" aria-live="polite"><div id="upcoming-detail-content"></div></section>
+    </div>
+    <div id="screen-courses" class="screen hidden">
+      <section class="section" aria-labelledby="courses-title">
+        <div class="section-head"><h2 id="courses-title">Courses</h2></div>
+        <div id="courses" class="index"><p class="loading">Loading…</p></div>
+      </section>
+      <section id="courses-detail" class="detail hidden" aria-live="polite"><div id="courses-detail-content"></div></section>
+    </div>
+    <div id="screen-today" class="screen hidden">
+      <section class="section" aria-labelledby="today-title">
+        <div class="section-head"><h2 id="today-title">Today</h2></div>
+        <div id="today"><p class="loading">Loading…</p></div>
+      </section>
+    </div>
+    <div id="screen-practice" class="screen hidden">
+      <section class="section" aria-labelledby="practice-title">
+        <div class="section-head"><h2 id="practice-title">Practice</h2><button type="button" class="quiet-button hidden" id="review-close">Back to all courses</button></div>
+        <div id="practice"><p class="loading">Loading…</p></div>
+        <div id="review" class="hidden"></div>
+      </section>
+    </div>
+    <div id="screen-chats" class="screen hidden">
+      <section class="section" aria-labelledby="chats-title">
+        <div class="section-head"><h2 id="chats-title">Recent chats</h2></div>
+        <div id="chats" class="index"><p class="loading">Loading…</p></div>
+      </section>
+    </div>
+    <div id="screen-activity" class="screen hidden">
+      <section class="section" aria-labelledby="changes-title">
+        <div class="section-head"><h2 id="changes-title">Since last sync</h2></div>
+        <div id="changes" class="index"><p class="loading">Loading…</p></div>
+      </section>
+    </div>
+  </main>
+</div>
+<button type="button" class="to-ask hidden" id="to-ask">↑ Back to the question box</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<form class="sign-in" id="sign-in" hidden>
+  <div class="sign-in-card">
+    <div class="wordmark">Study<em>Agent</em></div>
+    <label for="sign-in-password">Password</label>
+    <input id="sign-in-password" type="password" autocomplete="current-password" required>
+    <p class="sign-in-error" id="sign-in-error" role="alert"></p>
+    <button class="primary-button" type="submit">Sign in</button>
+  </div>
+</form>
+
+<script>
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = selector => document.querySelector(selector);
+const screenNames = new Set(['ask', 'today', 'upcoming', 'practice', 'courses', 'chats', 'activity']);
+function showScreen(name) {
+  const selected = screenNames.has(name) ? name : 'ask';
+  document.querySelectorAll('.screen').forEach(screen => screen.classList.toggle('hidden', screen.id !== `screen-${selected}`));
+  document.querySelectorAll('#screen-nav [data-screen]').forEach(button => {
+    if (button.dataset.screen === selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+}
+$('#screen-nav').addEventListener('click', event => {
+  const button = event.target.closest('[data-screen]');
+  if (button) location.hash = button.dataset.screen;
+});
+window.addEventListener('hashchange', () => showScreen(location.hash.slice(1)));
+// The Practice screen shows how things stand now, so it is read each time it opens.
+window.addEventListener('hashchange', () => { if (location.hash === '#practice') loadPractice() });
+window.addEventListener('hashchange', () => { if (location.hash === '#today') loadToday() });
+showScreen(location.hash.slice(1));
+const date = value => value ? new Date(value).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : 'No date';
+const DAY = 86400000;
+// "in 3 days", "tomorrow", "2 days ago": how far away a due date is reads faster than the date.
+const until = value => {
+  if (!value) return 'no date';
+  const days = Math.round((new Date(value) - Date.now()) / DAY);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+};
+const ago = value => {
+  const minutes = Math.round((Date.now() - new Date(value)) / 60000);
+  if (minutes < 60) return `${Math.max(minutes, 1)} min ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
+};
+const statusPill = (status, due) => {
+  const soon = status !== 'COMPLETED' && status !== 'OVERDUE' && due && new Date(due) - Date.now() < 3 * DAY;
+  const kind = ({OVERDUE: 'overdue', COMPLETED: 'completed'})[status] || (soon ? 'soon' : '');
+  const text = ({OVERDUE: 'overdue', COMPLETED: 'completed', UNKNOWN: 'no date'})[status] || (soon ? 'due soon' : 'upcoming');
+  return `<span class="state ${kind}">${text}</span>`;
+};
+const resourceLink = r => r.url ? `<a target="_blank" rel="noreferrer" href="${esc(r.url)}">${esc(r.title)}</a>` : esc(r.title);
+const loading = what => `<p class="loading">${esc(what)}…</p>`;
+
+// Served from Vercel, a request now and then gets a 502 on the way to the server:
+// Vercel could not look up or reach its address, or the server was restarting.
+// Reading something is always safe to repeat. Anything else is repeated only when
+// Vercel's header says the request never reached the server.
+const NEVER_ARRIVED = /^(DNS_|ROUTER_EXTERNAL_TARGET_(CONNECTION|HANDSHAKE)_ERROR)/;
+async function fetchAgainIfLost(path, options) {
+  const reading = !options?.method || options.method === 'GET';
+  let response;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    response = await fetch(path, options);
+    const lost = NEVER_ARRIVED.test(response.headers.get('x-vercel-error') || '')
+      || (reading && [502, 503, 504].includes(response.status));
+    if (!lost) break;
+    await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt));
+  }
+  return response;
+}
+// A question screenshot lost the same way gets one more try.
+document.addEventListener('error', event => {
+  const img = event.target;
+  if (img.tagName !== 'IMG' || !img.closest('.source-page') || img.dataset.retried) return;
+  img.dataset.retried = '1';
+  setTimeout(() => { img.src = img.src }, 800);
+}, true);
+
+async function getJson(path, options) {
+  const response = await fetchAgainIfLost(path, options);
+  if (response.status === 401 && path !== '/login') askToSignIn();
+  if (!response.ok) {
+    let message = await response.text();
+    try { message = JSON.parse(message).detail || message } catch (_) {}
+    throw new Error(message);
+  }
+  return response.json();
+}
+
+// A server with a password answers 401 until this device has signed in.
+function askToSignIn() {
+  if (!$('#sign-in').hidden) return;
+  $('#sign-in').hidden = false;
+  $('#sign-in-password').focus();
+}
+$('#sign-in').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = event.target.querySelector('button');
+  button.disabled = true;
+  $('#sign-in-error').textContent = '';
+  try {
+    await getJson('/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: $('#sign-in-password').value}),
+    });
+    location.reload();
+  } catch (error) {
+    $('#sign-in-error').textContent = error.message || String(error);
+    button.disabled = false;
+  }
+});
+$('#sign-out').addEventListener('click', async () => {
+  await fetch('/logout', {method: 'POST'});
+  location.reload();
+});
+
+// A sync or an index runs on the server for minutes: start it, then keep asking how
+// it is going, and show each step as it is reported and how it ended.
+const JOBS = {
+  sync: {running: 'Syncing LEARN', done: 'Sync completed successfully', failed: 'Sync failed'},
+  index: {running: 'Re-indexing files', done: 'Re-index completed successfully', failed: 'Re-index failed'},
+};
+const clock = value => new Date(value).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit', second: '2-digit'});
+const took = (from, to) => {
+  const seconds = Math.max(0, Math.round((new Date(to) - new Date(from)) / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+let jobTimer, jobClock, shownLines = 0, shownJob = '';
+function showJob(job) {
+  const running = job.state === 'running';
+  const occupied = running || (job.queued || []).length > 0;
+  $('#job-sync').disabled = $('#job-index').disabled = occupied;
+  $('#job-signin-wrap').classList.toggle('hidden', !job.signin_url);
+  if (job.signin_url) $('#job-signin').href = job.signin_url;
+
+  const panel = $('#job-panel');
+  let hidden = '';
+  try { hidden = sessionStorage.getItem('job-hidden') || '' } catch (_) {}
+  // A finished task stays up until it is hidden; one from before this visit is old news.
+  const stale = !running && job.finished_at && Date.now() - new Date(job.finished_at) > 15 * 60000 && shownJob !== job.started_at;
+  if (job.state === 'idle' || stale || (!running && hidden === job.finished_at)) {
+    panel.classList.add('hidden');
+    return running;
+  }
+  const names = JOBS[job.name] || {running: job.name, done: `${job.name} completed`, failed: `${job.name} failed`};
+  panel.className = `job-panel ${job.state}`;
+  $('#job-title').textContent = running ? `${names.running}…` : `${job.state === 'done' ? '✓' : '✗'} ${names[job.state]}`;
+  const queued = $('#job-queue');
+  const jobNames = {sync: 'Sync LEARN', index: 'Re-index files'};
+  queued.classList.toggle('hidden', !(job.queued || []).length);
+  queued.textContent = (job.queued || []).length
+    ? `Queued next: ${job.queued.map(name => jobNames[name] || name).join(', ')}` : '';
+  clearInterval(jobClock);
+  const time = $('#job-time');
+  if (running) {
+    const tick = () => { time.textContent = `running ${took(job.started_at, new Date())}` };
+    tick();
+    jobClock = setInterval(tick, 1000);
+  } else {
+    time.textContent = `finished ${clock(job.finished_at)} · took ${took(job.started_at, job.finished_at)}`;
+  }
+  const result = $('#job-result');
+  result.classList.toggle('hidden', running || !job.message);
+  result.textContent = job.message;
+  $('#job-hide').classList.toggle('hidden', running);
+  $('#job-hide').dataset.finished = job.finished_at || '';
+
+  // Add only the steps that are new, and follow them unless the reader scrolled up.
+  const log = $('#job-log');
+  if (shownJob !== job.started_at || job.lines.length < shownLines) {
+    log.innerHTML = '';
+    shownLines = 0;
+    shownJob = job.started_at;
+  }
+  const following = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  for (const line of job.lines.slice(shownLines)) {
+    const item = document.createElement('li');
+    if (line.text.startsWith('WARNING')) item.className = 'warning';
+    item.innerHTML = `<time>${esc(clock(line.at))}</time>${esc(line.text)}`;
+    log.append(item);
+  }
+  shownLines = job.lines.length;
+  if (following) log.scrollTop = log.scrollHeight;
+  return running;
+}
+async function watchJob() {
+  clearTimeout(jobTimer);
+  let job;
+  try { job = await getJson('/jobs') } catch (_) { jobTimer = setTimeout(watchJob, 5000); return }
+  const wasRunning = $('#job-sync').disabled;
+  if (showJob(job)) jobTimer = setTimeout(watchJob, 1500);
+  else if (wasRunning) load().catch(fail);  // show what the task changed
+}
+async function startJob(name) {
+  try { await getJson(`/jobs/${name}`, {method: 'POST'}) } catch (error) { fail(error) }
+  watchJob();
+}
+$('#job-sync').addEventListener('click', () => startJob('sync'));
+$('#job-index').addEventListener('click', () => startJob('index'));
+$('#job-hide').addEventListener('click', event => {
+  try { sessionStorage.setItem('job-hidden', event.target.dataset.finished) } catch (_) {}
+  $('#job-panel').classList.add('hidden');
+});
+
+let toastTimer;
+function toast(message, kind = '') {
+  const el = $('#toast');
+  el.className = `toast show ${kind}`;
+  el.textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast' }, kind === 'error' ? 6000 : 2600);
+}
+
+// Show work in progress on the button that started it.
+function setBusy(button, label) {
+  if (!button) return () => {};
+  const original = button.innerHTML;
+  button.disabled = true;
+  button.classList.add('busy');
+  if (label) button.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${esc(label)}</span>`;
+  return () => { button.disabled = false; button.classList.remove('busy'); button.innerHTML = original };
+}
+
+// Math is rendered by KaTeX before Markdown parsing so Markdown cannot eat
+// LaTeX backslashes/underscores; placeholders are swapped back after
+// DOMPurify sanitizes the Markdown HTML.
+function renderAnswer(text, citations = []) {
+  if (!window.marked || !window.DOMPurify || !window.katex) return `<div class="answer plain">${esc(text)}</div>`;
+  const math = [], hidden = [];
+  const keep = (tex, display) => { math.push(katex.renderToString(tex.trim(), {displayMode: display, throwOnError: false})); return `%%MATH${math.length - 1}%%` };
+  const source = String(text)
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => keep(tex, true))
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, tex) => keep(tex, true))
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, tex) => keep(tex, false))
+    .replace(/(^|[^\\$\w])\$(?!\s)([^$\n]+?)(?<!\s)\$(?![\w$])/g, (_, before, tex) => before + keep(tex, false))
+    // Markdown would split a hidden answer out of its <details> box, so each
+    // one is rendered on its own and dropped back in as a block.
+    .replace(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g, (_, _summary, inner) => {
+      hidden.push(`<details><summary><span class="show">Show answer</span><span class="hide">Hide answer</span></summary>${marked.parse(inner.trim(), {gfm: true})}</details>`);
+      return `\n\n%%HIDDEN${hidden.length - 1}%%\n\n`;
+    });
+  const html = DOMPurify.sanitize(marked.parse(source, {gfm: true})
+    .replace(/(?:<p>)?%%HIDDEN(\d+)%%(?:<\/p>)?/g, (_, index) => hidden[Number(index)]));
+  // The tutor marks web-sourced sentences "(online)"; tag them so they stand apart from course material.
+  const tagged = html
+    .replace(/\s?\(online\)/g, ' <span class="online" title="From the web, not your course files">online</span>')
+    // Inline [file.pdf] citations become quiet references instead of bracketed noise.
+    // A bracket may cite several files ("[a.txt; b.pdf, p. 3]"): each becomes its own reference.
+    .replace(/\[([^\]<>\n]*?\.(?:pdf|txt|docx?|pptx|md|html|tex)\b[^\]<>\n]*)\]/gi, (whole, inner) => {
+      const parts = inner.split(/\s*;\s*/).map(part => {
+        const cite = part.match(/^(.+?\.(?:pdf|txt|docx?|pptx|md|html|tex))(?:,\s*((?:pp?\.|\u00a7\u00a7?|ch(?:apter|\.)?)\s*[\d.\u2013-]+))?$/i);
+        return cite ? citeLink(cite[1], citations, cite[2]) : citeLink(part, citations);
+      });
+      return parts.join(' ');
+    });
+  return `<div class="answer">${tagged.replace(/%%MATH(\d+)%%/g, (_, index) => math[Number(index)])}</div>`;
+}
+
+// The server validates every figure and computes every plotted point, so the
+// page only draws. Libraries load on first use to keep the dashboard light.
+const LIBRARIES = {
+  chart: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+  mermaid: 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js',
+  highlight: 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js',
+  matlab: 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/matlab.min.js',
+};
+const loadedLibraries = {};
+function loadLibrary(name) {
+  return loadedLibraries[name] ||= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = LIBRARIES[name];
+    script.onload = resolve;
+    script.onerror = () => { delete loadedLibraries[name]; reject(new Error(`could not load ${name}`)) };
+    document.head.append(script);
+  });
+}
+
+const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const PLOT_COLOURS = ['--ink', '--pencil', '#3d6a8a', '--ok', '--warn', '#6b4f8a'];
+const withAlpha = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2, '0');
+const shortNumber = value => Number(Number(value).toPrecision(4));
+
+// Dashed lines for loads or limits (x only) and labelled dots (x and y).
+const markerPlugin = {
+  id: 'markers',
+  afterDatasetsDraw(chart, _args, options) {
+    const {ctx, chartArea: area, scales: {x, y}} = chart;
+    ctx.save();
+    ctx.font = `12px ${token('--mono')}`;
+    ctx.fillStyle = ctx.strokeStyle = token('--pencil');
+    for (const marker of options.items || []) {
+      const px = x.getPixelForValue(marker.x);
+      if (marker.y == null) {
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(px, area.top); ctx.lineTo(px, area.bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        if (marker.label) ctx.fillText(marker.label, Math.min(px + 5, area.right - ctx.measureText(marker.label).width), area.top + 12);
+      } else {
+        const py = y.getPixelForValue(marker.y);
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI); ctx.fill();
+        if (!marker.label) continue;
+        // Keep the label inside the plot, flipping it below or left of the dot near an edge.
+        const width = ctx.measureText(marker.label).width;
+        const lx = px + 7 + width > area.right ? px - 7 - width : px + 7;
+        ctx.fillText(marker.label, lx, py - 7 < area.top + 12 ? py + 16 : py - 7);
+      }
+    }
+    ctx.restore();
+  },
+};
+
+async function drawPlot(holder, figure) {
+  holder.innerHTML = `${figure.title ? `<figcaption>${esc(figure.title)}</figcaption>` : ''}<div class="plot"><canvas role="img" aria-label="${esc(figure.title || 'Graph')}"></canvas></div>`;
+  await loadLibrary('chart');
+  Chart.defaults.font.family = token('--sans');
+  const ink2 = token('--ink-2'), rule = token('--rule'), ink3 = token('--ink-3');
+  let colour = 0, current = token('--ink');
+  const datasets = figure.series.map(series => {
+    // A shaded range follows the colour of the curve it belongs to.
+    if (series.legend) { const pick = PLOT_COLOURS[colour++ % PLOT_COLOURS.length]; current = pick.startsWith('--') ? token(pick) : pick }
+    return {
+      label: series.label,
+      data: series.points.map(([x, y]) => ({x, y})),
+      showLine: series.style === 'line',
+      pointRadius: series.style === 'points' ? 3.5 : 0,
+      pointHoverRadius: series.style === 'points' ? 5 : 3,
+      borderWidth: series.legend ? 2 : 0,
+      borderColor: current,
+      backgroundColor: series.fill ? withAlpha(current, series.legend ? 0.1 : 0.25) : current,
+      fill: series.fill ? 'origin' : false,
+      spanGaps: false,
+      order: series.legend ? 0 : 1,
+    };
+  });
+  // A log axis (a Bode plot) takes no grace: padding below its minimum has no meaning.
+  const axis = (label, min, max, scale) => ({
+    type: scale === 'log' ? 'logarithmic' : 'linear', min: min ?? undefined, max: max ?? undefined,
+    grace: scale === 'log' ? undefined : '8%',
+    title: {display: Boolean(label), text: label, color: ink2},
+    // A log axis labels only its decades, so 5,000 and 10,000 never run together.
+    ticks: {color: ink3, maxTicksLimit: 9, ...(scale === 'log' && {callback: value => Math.abs(Math.log10(value) % 1) < 1e-9 ? shortNumber(value).toLocaleString() : ''})},
+    grid: {color: context => context.tick?.value === 0 ? ink3 : rule},
+    border: {display: false},
+  });
+  const named = figure.series.filter(series => series.legend && series.label);
+  new Chart(holder.querySelector('canvas'), {
+    type: 'scatter',
+    data: {datasets},
+    plugins: [markerPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: {duration: 300},
+      interaction: {mode: 'nearest', axis: 'x', intersect: false},
+      scales: {x: axis(figure.x_label, figure.x_min, figure.x_max, figure.x_scale), y: axis(figure.y_label, figure.y_min, figure.y_max, figure.y_scale)},
+      plugins: {
+        legend: {display: named.length > 1, labels: {color: ink2, boxWidth: 14, filter: item => figure.series[item.datasetIndex].legend}},
+        tooltip: {
+          filter: item => figure.series[item.datasetIndex].legend,
+          callbacks: {label: item => `${item.dataset.label ? item.dataset.label + ': ' : ''}x = ${shortNumber(item.parsed.x)}, y = ${shortNumber(item.parsed.y)}`},
+        },
+        markers: {items: figure.markers},
+      },
+    },
+  });
+}
+
+// Concept diagrams: strict Mermaid with plain SVG labels, sanitized again before insertion.
+let diagramCount = 0;
+async function drawDiagram(holder, figure) {
+  await loadLibrary('mermaid');
+  if (!drawDiagram.ready) {
+    mermaid.initialize({
+      // SVG text labels instead of HTML in foreignObject, so sanitizing keeps them.
+      startOnLoad: false, securityLevel: 'strict', theme: 'base', htmlLabels: false,
+      flowchart: {htmlLabels: false, curve: 'basis'},
+      themeVariables: {
+        fontFamily: token('--sans'), fontSize: '14px',
+        primaryColor: token('--sheet'), primaryBorderColor: token('--ink'), primaryTextColor: token('--ink'),
+        lineColor: token('--ink-2'), secondaryColor: token('--pencil-wash'), tertiaryColor: token('--paper'),
+        edgeLabelBackground: token('--paper'),
+      },
+    });
+    drawDiagram.ready = true;
+  }
+  const {svg} = await mermaid.render(`diagram-${++diagramCount}`, figure.source);
+  holder.innerHTML = `<div class="diagram">${DOMPurify.sanitize(svg, {USE_PROFILES: {svg: true, svgFilters: true}})}</div>`;
+}
+
+// Sketches (free-body diagrams, circuits, any drawing) arrive as server-sanitized SVG.
+function drawSketch(holder, figure) {
+  // dominant-baseline places circuit labels above or below a part; paint-order gives labels a halo.
+  const svg = DOMPurify.sanitize(figure.svg, {USE_PROFILES: {svg: true, svgFilters: true}, ADD_ATTR: ['dominant-baseline', 'paint-order']});
+  holder.innerHTML = `${figure.title ? `<figcaption>${esc(figure.title)}</figcaption>` : ''}<div class="sketch">${svg}</div>`;
+}
+
+// A course question as printed in the student's own file: which question, which file,
+// where in it, and a screenshot of it cut from the saved PDF.
+const PAGE_IMAGE = /^\/course-resources\/[\w-]+\/pages\/\d+(?:\?top=[\d.]+&bottom=[\d.]+)?$/;
+function drawSource(holder, figure) {
+  holder.classList.add('source');
+  const url = safeUrl(figure.url);
+  const title = esc(figure.title || figure.filename);
+  const file = url ? openLink(url, title, ` title="Open on ${esc(whereLabel(url))}"`) : title;
+  const where = [figure.location, figure.chapter, figure.filename !== figure.title ? figure.filename : ''].filter(Boolean).map(esc).join(' · ');
+  const pages = (figure.images || []).filter(src => PAGE_IMAGE.test(src)).map((src, index) =>
+    openLink(src.split('?')[0], `<img src="${esc(src)}" loading="lazy" alt="${esc(figure.question || 'Course page')} in ${title}${index ? ', continued' : ''}">`, ' class="source-page" title="Open the whole page"'));
+  holder.innerHTML = `<figcaption><span class="label">From your course files</span>${figure.question ? `<b>${esc(figure.question)}</b> in ` : ''}${file}${where ? `<span class="source-where">${where}</span>` : ''}</figcaption>${pages.join('')}${figure.whole_page ? '<p class="source-note">This label was not found on the page, so the whole page is shown.</p>' : ''}`;
+}
+
+// The answer marks each figure's place with a ```figure block holding its index.
+// Code in an answer gets a heading naming its language, a Copy button and colours.
+// What a program printed (a block marked output, console or text) is set apart.
+const CODE_NAMES = {r: 'R', py: 'Python', python: 'Python', matlab: 'MATLAB', js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', c: 'C', cpp: 'C++', java: 'Java', sql: 'SQL', bash: 'Shell', sh: 'Shell', shell: 'Shell', json: 'JSON', latex: 'LaTeX', tex: 'LaTeX'};
+const OUTPUT_KINDS = new Set(['output', 'console', 'text', 'txt', 'plaintext', 'result', 'stdout']);
+async function formatCode(answer) {
+  if (!answer) return;
+  const blocks = [...answer.querySelectorAll('pre > code')].filter(code =>
+    !code.classList.contains('language-figure') && !code.closest('.code-block'));
+  const coloured = [];
+  for (const code of blocks) {
+    const language = ([...code.classList].find(name => name.startsWith('language-')) || '').slice(9).toLowerCase();
+    const output = OUTPUT_KINDS.has(language);
+    const wrap = document.createElement('div');
+    wrap.className = `code-block${output ? ' output' : ''}`;
+    const name = output ? 'Output' : CODE_NAMES[language] || language || 'Code';
+    wrap.innerHTML = `<div class="code-head"><span>${esc(name)}</span><button type="button" class="code-copy">Copy</button></div>`;
+    code.parentElement.replaceWith(wrap);
+    wrap.append(code.parentElement);
+    wrap.querySelector('.code-copy').addEventListener('click', async event => {
+      try { await navigator.clipboard.writeText(code.textContent) } catch (_) { return }
+      event.target.textContent = 'Copied';
+      setTimeout(() => { event.target.textContent = 'Copy' }, 1500);
+    });
+    if (language && !output) coloured.push([code, language]);
+  }
+  if (!coloured.length) return;
+  try {
+    await loadLibrary('highlight');
+    if (coloured.some(([, language]) => language === 'matlab')) await loadLibrary('matlab');
+  } catch (_) { return }  // the code is still readable without colours
+  for (const [code, language] of coloured) {
+    if (!window.hljs.getLanguage(language)) continue;
+    // highlight.js escapes the code itself and returns only span markup.
+    code.innerHTML = window.hljs.highlight(code.textContent, {language, ignoreIllegals: true}).value;
+  }
+}
+
+// A practice question: the student answers first, then sees how they did and why.
+// The server has already worked out which option, or which number, is right.
+let quizCount = 0;
+// Every answer is kept on the server, so missed questions come back and results add
+// up by topic. A question that could not be kept is still answered; it just is not counted.
+async function keepAnswer(course, figure, correct) {
+  try {
+    await getJson('/practice/answers', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({course_code: course || null, quiz: figure, correct})});
+  } catch (_) {}
+}
+// "3 of 5 answered · 2 right", above a turn's questions once one is answered.
+function showTurnScore(holder) {
+  const scope = holder.closest('.turn-body, #review');
+  if (!scope) return;
+  const cards = [...scope.querySelectorAll('.figure.quiz')];
+  const done = cards.filter(card => card.dataset.result);
+  if (cards.length < 2 || !done.length) return;
+  let line = scope.querySelector('.turn-score');
+  if (!line) {
+    line = document.createElement('p');
+    line.className = 'turn-score';
+    line.setAttribute('role', 'status');
+    (scope.querySelector('.answer') || scope).before(line);
+  }
+  const right = done.filter(card => card.dataset.result === 'right').length;
+  line.innerHTML = `<b>${done.length}</b> of ${cards.length} answered · <b>${right}</b> right`
+    + (done.length === cards.length ? ` · ${Math.round(100 * right / cards.length)}%` : '');
+}
+function drawQuiz(holder, figure, course = null, onAnswered = null) {
+  holder.classList.add('quiz');
+  const id = `quiz-${++quizCount}`;
+  const letters = 'ABCDEF';
+  const shown = text => renderAnswer(text || '');
+  const options = figure.choices || [];
+  const numeric = figure.number !== null && figure.number !== undefined;
+  const ask = options.length
+    ? `<div class="quiz-choices" role="group" aria-label="Options">${options.map((option, index) =>
+        `<button type="button" class="quiz-choice" data-option="${index}"><span class="quiz-letter">${letters[index]}</span>${shown(option)}</button>`).join('')}</div>`
+    : `<form class="quiz-answer"><label class="label" for="${id}">Your answer</label>${numeric
+        ? `<div class="quiz-number"><input id="${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="a number"><span class="mono">${esc(figure.unit || '')}</span></div>`
+        : `<textarea id="${id}"${/```/.test(figure.answer || '') ? ' class="code" spellcheck="false" placeholder="Write your code, then check it"' : ' placeholder="Write your answer, then check it"'}></textarea>`}<button type="submit" class="secondary-button">Check</button></form>`;
+  const topic = figure.topic ? `<span class="quiz-topic">${esc(figure.topic)}</span>` : '';
+  holder.innerHTML = `${topic}<div class="quiz-question">${shown(figure.question)}</div>${ask}<div class="quiz-result hidden" role="status" aria-live="polite"></div>`;
+  // What the answer was worth: kept, shown in the turn's score, and passed on.
+  const settle = right => {
+    holder.dataset.result = right ? 'right' : 'wrong';
+    keepAnswer(course, figure, right);
+    showTurnScore(holder);
+    if (onAnswered) onAnswered(right);
+  };
+  formatCode(holder);  // a question about code shows its code like any other
+
+  const result = holder.querySelector('.quiz-result');
+  const reveal = (verdict, right) => {
+    result.className = `quiz-result ${right === true ? 'right' : right === false ? 'wrong' : ''}`;
+    result.innerHTML = `<p class="quiz-verdict">${esc(verdict)}</p>`
+      + (options.length ? '' : `<div class="quiz-model"><span class="label">Answer</span>${shown(figure.answer)}</div>`)
+      + (figure.explanation ? `<div class="quiz-why"><span class="label">Why</span>${shown(figure.explanation)}</div>` : '');
+    formatCode(result);
+  };
+  holder.querySelectorAll('.quiz-choice').forEach(button => button.addEventListener('click', () => {
+    const picked = Number(button.dataset.option);
+    holder.querySelectorAll('.quiz-choice').forEach((other, index) => {
+      other.disabled = true;
+      other.classList.toggle('right', index === figure.correct);
+      other.classList.toggle('wrong', index === picked && picked !== figure.correct);
+    });
+    reveal(picked === figure.correct ? 'Correct' : `Not quite: the answer is ${letters[figure.correct]}`, picked === figure.correct);
+    settle(picked === figure.correct);
+  }));
+  holder.querySelector('.quiz-answer')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const field = event.target.querySelector('input, textarea');
+    if (!field.value.trim()) { field.focus(); return }
+    if (numeric) {
+      // "6", "6 kN" and "6.0" are the same answer, and so are "2/11" and "0.18";
+      // 2% covers rounding.
+      const typed = field.value.replace(/,/g, '');
+      const fraction = typed.match(/^\s*(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/);
+      const given = fraction ? Number(fraction[1]) / Number(fraction[2])
+        : Number((typed.match(/-?\d*\.?\d+(?:[eE][-+]?\d+)?/) || [NaN])[0]);
+      const right = Math.abs(given - figure.number) <= Math.max(Math.abs(figure.number) * 0.02, 1e-9);
+      reveal(right ? 'Correct' : 'Not quite', right);
+      settle(right);
+    } else {
+      // Only the student can say whether an answer in words or code was right.
+      reveal('Compare your answer with this one', null);
+      const judge = document.createElement('div');
+      judge.className = 'quiz-self';
+      judge.innerHTML = '<span>Did you have it?</span><button type="button" class="secondary-button" data-right="1">I had it</button><button type="button" class="secondary-button" data-right="">I missed it</button>';
+      result.append(judge);
+      judge.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+        judge.querySelectorAll('button').forEach(other => { other.disabled = true });
+        button.classList.add('picked');
+        result.classList.add(button.dataset.right ? 'right' : 'wrong');
+        settle(Boolean(button.dataset.right));
+      }));
+    }
+    field.readOnly = true;
+    event.target.querySelector('button').disabled = true;
+  });
+}
+
+async function drawFigures(answer, figures, course = null) {
+  if (!answer || !figures.length) return;
+  const slots = new Map();
+  answer.querySelectorAll('pre > code.language-figure').forEach(code => {
+    const holder = document.createElement('figure');
+    holder.className = 'figure';
+    code.parentElement.replaceWith(holder);
+    slots.set(Number(code.textContent.trim()), holder);
+  });
+  await Promise.all(figures.map(async (figure, index) => {
+    let holder = slots.get(index);
+    if (!holder) { holder = document.createElement('figure'); holder.className = 'figure'; answer.append(holder) }
+    try {
+      if (figure.kind === 'plot') await drawPlot(holder, figure);
+      else if (figure.kind === 'sketch') drawSketch(holder, figure);
+      else if (figure.kind === 'source') drawSource(holder, figure);
+      else if (figure.kind === 'quiz') drawQuiz(holder, figure, course);
+      else await drawDiagram(holder, figure);
+    } catch (error) {
+      holder.innerHTML = `<p class="figure-error">This figure could not be drawn (${esc(error.message || error)}).</p>`;
+    }
+  }));
+}
+
+// /chat returns one response with no progress events, so show only what is
+// true: what is being searched and how long it has taken.
+function startWaiting(container, course, pictures = 0, depth = 'detailed') {
+  const scope = course ? `${course} files` : 'files from every course';
+  const reading = pictures ? `Reading your picture${pictures > 1 ? 's' : ''}, searching` : 'Searching';
+  const writing = depth === 'quick' ? 'a quick summary' : 'a study guide';
+  const slowNote = depth === 'quick' ? 'Still writing; this is taking longer than usual.' : 'A full study guide can take a minute or two.';
+  container.innerHTML = `<p class="waiting" role="status">${reading} ${esc(scope)} and the web, then writing ${writing} <span data-time>0 s</span><span class="slow hidden" data-slow>${slowNote}</span></p>`;
+  const time = container.querySelector('[data-time]');
+  const slow = container.querySelector('[data-slow]');
+  const started = Date.now();
+  const tick = () => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    time.textContent = `· ${seconds} s`;
+    slow.classList.toggle('hidden', seconds < 30);
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return {elapsed: () => Date.now() - started, stop: () => clearInterval(timer)};
+}
+
+// Token cost of an answer, e.g. " · 9.8k tokens (7.1k cached)".
+function tokenNote(usage) {
+  if (!usage) return '';
+  const k = n => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+  const total = usage.input_tokens + usage.output_tokens;
+  return ` · ${k(total)} tokens${usage.cached_tokens ? ` (${k(usage.cached_tokens)} cached)` : ''}`;
+}
+
+// Course files first, then web pages; web entries are links labelled with their site.
+const safeUrl = url => /^https?:\/\//.test(url || '') ? url : '';
+// Where a link opens, in words: LEARN, the course outline, or the site's name.
+function whereLabel(url) {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  return ({'learn.uwaterloo.ca': 'LEARN', 'outline.uwaterloo.ca': 'course outline'})[host] || host;
+}
+const openLink = (url, text, extra = '') => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"${extra}>${text}</a>`;
+
+// An inline [file.pdf] citation, linked to the file's LEARN page when the answer cites it.
+function citeLink(name, citations, page = '') {
+  // "Passive Filters Complete" and "Passive-Filters-Complete.txt" are the same file.
+  const key = value => String(value || '').toLowerCase().replace(/\.(?:pdf|txt|docx?|pptx|md|html|tex)$/, '').replace(/[\s_-]+/g, ' ').trim();
+  const source = citations.find(c => c.kind !== 'web' && key(c.filename) === key(name));
+  const label = name.replace(/[_-]+/g, ' ').replace(/\.\w+$/, '') + (page ? `, ${page}` : '');
+  const url = safeUrl(source?.url);
+  if (!url) return `<span class="cite" title="Course file">${label}</span>`;
+  return openLink(url, label, ` class="cite" title="Open ${esc(source.title || name)} on ${esc(whereLabel(url))}"`);
+}
+
+// Course files first (linked to LEARN), then web pages; each says where it opens.
+function renderSources(citations) {
+  if (!citations.length) return '';
+  const files = citations.filter(c => c.kind !== 'web');
+  const web = citations.filter(c => c.kind === 'web' && safeUrl(c.url));
+  const item = c => {
+    const url = safeUrl(c.url);
+    const name = esc(c.title || c.filename);
+    if (!url) return `<li>${name}<span class="where">course file</span></li>`;
+    const file = c.kind !== 'web' && c.title && c.title !== c.filename ? ` title="${esc(c.filename)}"` : '';
+    return `<li>${openLink(url, name, file)}<span class="where">${esc(whereLabel(url))}</span></li>`;
+  };
+  return `<div class="sources"><p class="label">Sources</p><ol>${files.concat(web).map(item).join('')}</ol></div>`;
+}
+
+// Suggestions come from the student's own work, e.g. the next test on the calendar.
+function renderSuggestions(data) {
+  const nextTest = data.assessments.find(a => a.status !== 'COMPLETED' && a.status !== 'OVERDUE' && /test|midterm|exam|quiz/i.test(`${a.type} ${a.title}`));
+  const firstCourse = [...data.courses].map(c => c.code).filter(Boolean).sort()[0];
+  const ideas = [
+    nextTest && [`What should I review for the ${nextTest.course} ${nextTest.title}?`, nextTest.course],
+    firstCourse && [`What did Lecture 1 of ${firstCourse} cover?`, firstCourse],
+    ['Explain shear force.', data.courses.some(c => c.code === 'SYDE 286') ? 'SYDE 286' : ''],
+  ].filter(Boolean);
+  $('#try').innerHTML = 'Try: ' + ideas.map(([text, course]) => `<button type="button" data-ask="${esc(text)}" data-course="${esc(course || '')}">${esc(text)}</button>`).join('<span aria-hidden="true"> · </span>');
+}
+
+// Pictures waiting to go with the next question: pasted, dropped or chosen. Each is
+// shrunk here first, so a phone photo is a few hundred kilobytes on the way up.
+const MAX_PICTURES = 4;
+let attached = [];
+function shrunk(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('could not read that file'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('that file is not a picture'));
+      image.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(image.width * scale);
+        canvas.height = Math.round(image.height * scale);
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        // Screenshots stay sharp as PNG; a photo that would be large goes as JPEG.
+        const png = canvas.toDataURL('image/png');
+        // Four pictures must fit one request through Vercel, which passes about 3 MB.
+        resolve(png.length < 700000 ? png : canvas.toDataURL('image/jpeg', 0.85));
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function showAttached() {
+  const box = $('#chat-images');
+  box.innerHTML = attached.map((url, index) =>
+    `<figure><img src="${esc(url)}" alt="Attached picture ${index + 1}"><button type="button" data-remove="${index}" aria-label="Remove picture ${index + 1}">×</button></figure>`).join('');
+  box.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', () => {
+    attached.splice(Number(button.dataset.remove), 1);
+    showAttached();
+  }));
+}
+async function attachFiles(files) {
+  const pictures = [...files].filter(file => file.type.startsWith('image/'));
+  if (!pictures.length) return false;
+  for (const file of pictures) {
+    if (attached.length >= MAX_PICTURES) { toast(`At most ${MAX_PICTURES} pictures per question.`); break }
+    try { attached.push(await shrunk(file)) } catch (error) { toast(error.message, 'error') }
+  }
+  showAttached();
+  return true;
+}
+// The pictures of a turn: thumbnails, each opening to what the tutor read in it.
+function turnImages(images) {
+  if (!images?.length) return '';
+  return `<div class="turn-images">${images.map((image, index) => /^data:image\/(png|jpeg);base64,/.test(image.thumbnail || '')
+    ? `<details><summary title="Show what was read from this picture"><img src="${esc(image.thumbnail)}" alt="Attached picture ${index + 1}"></summary>${image.text ? `<p class="read">${esc(image.text)}</p>` : ''}</details>`
+    : '').join('')}</div>`;
+}
+
+// Practice: how each course stands, its weakest topics, and the questions due again.
+// Missed questions come back at once; ones answered right wait a day, then longer.
+const percent = (right, total) => total ? Math.round(100 * right / total) : 0;
+async function loadPractice() {
+  const box = $('#practice');
+  let scores, data;
+  try { [scores, data] = await Promise.all([getJson('/practice'), getJson('/api/dashboard')]) } catch (error) { box.innerHTML = `<div class="notice">${esc(error.message || error)}</div>`; return }
+  // Every course you are taking is here, practised or not, with its next test.
+  const nextExam = course => data.assessments.find(a => a.course === course && a.status !== 'COMPLETED'
+    && a.due_at && new Date(a.due_at) > Date.now() && /midterm|test|exam/i.test(`${a.type} ${a.title}`)
+    // A final report or project is filed under exams by some outlines; it is not one to practise for.
+    && !/report|project|presentation|assignment/i.test(a.title));
+  const practised = new Map(scores.map(score => [score.course, score]));
+  const courses = [...new Set([...data.courses.map(c => c.code || c.name), ...scores.map(score => score.course)])];
+  const rows = courses.map(course => ({
+    score: practised.get(course) || {course, questions: 0, right: 0, due: 0, topics: []},
+    exam: course ? nextExam(course) : null,
+  }));
+  // The course with the nearest test first, then the one with the most due.
+  rows.sort((a, b) => (a.exam ? new Date(a.exam.due_at) : Infinity) - (b.exam ? new Date(b.exam.due_at) : Infinity) || b.score.due - a.score.due);
+  const dueNow = scores.reduce((sum, score) => sum + score.due, 0);
+  const soonest = rows.find(row => row.exam);
+  const today = `<p class="practice-line"><b>${dueNow}</b> question${dueNow === 1 ? '' : 's'} due now`
+    + (soonest ? ` · next test: <b>${esc(soonest.score.course)} ${esc(soonest.exam.title)}</b> ${esc(until(soonest.exam.due_at))}` : '') + '</p>';
+  box.innerHTML = today + rows.map(({score, exam}) => {
+    const weak = score.topics.filter(topic => topic.right < topic.questions).slice(0, 3).map(topic => topic.topic);
+    const standing = score.questions
+      ? `<b>${score.questions}</b> questions practised · <b>${percent(score.right, score.questions)}%</b> right at last try · <b>${score.due}</b> due now`
+      : 'Nothing practised yet';
+    return `<div class="practice-course" data-course="${esc(score.course)}">
+      <h3>${esc(score.course || 'No course')}</h3>
+      ${exam ? `<p class="practice-line"><b>${esc(exam.title)}</b> ${esc(until(exam.due_at))} <span class="muted">(${esc(date(exam.due_at))})</span></p>` : ''}
+      <p class="practice-line">${standing}</p>
+      <ul class="practice-topics">${score.topics.slice(0, 8).map(topic => `<li class="${topic.right / topic.questions < 0.7 ? 'weak' : ''}"><span>${esc(topic.topic)}</span><span class="bar"><span style="width:${percent(topic.right, topic.questions)}%"></span></span><span class="count">${topic.right}/${topic.questions}</span></li>`).join('')}</ul>
+      <div class="practice-actions">
+        ${score.due ? `<button type="button" class="primary-button" data-review>Review ${score.due} due</button>` : ''}
+        ${weak.length && score.course ? `<button type="button" class="secondary-button" data-weak="${esc(weak.join('; '))}">Practise weak topics</button>` : ''}
+        ${score.course ? `<button type="button" class="${score.due ? 'secondary-button' : 'primary-button'}" data-exam>Practice midterm</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('.practice-course').forEach(row => {
+    const course = row.dataset.course;
+    row.querySelector('[data-review]')?.addEventListener('click', () => startReview(course));
+    row.querySelector('[data-weak]')?.addEventListener('click', event => askFor(course,
+      `Give me 8 practice questions on my weakest topics: ${event.target.dataset.weak}. Mix the topics up, and make the questions different from ones I have seen.`));
+    row.querySelector('[data-exam]')?.addEventListener('click', () => askFor(course,
+      'Give me a practice midterm of 15 questions in the exam\'s format, covering everything the midterm covers, with the topics mixed up. Questions only, no explanation first.'));
+  });
+}
+// Sends a prepared request to the tutor from another screen.
+function askFor(course, question) {
+  newChat();
+  location.hash = 'ask';
+  $('#chat-course').value = course;
+  $('#chat-question').value = question;
+  askChat();
+}
+// The due questions of one course, one after another on this screen.
+async function startReview(course) {
+  const review = $('#review');
+  let due;
+  try { due = await getJson(`/practice/due?limit=20${course ? `&course=${encodeURIComponent(course)}` : ''}`) } catch (error) { toast(error.message || String(error), 'error'); return }
+  if (!due.length) { toast('Nothing is due right now.'); return }
+  $('#practice').classList.add('hidden');
+  $('#review-close').classList.remove('hidden');
+  review.classList.remove('hidden');
+  review.innerHTML = `<div class="review-head"><p>${esc(course || 'No course')} · ${due.length} question${due.length === 1 ? '' : 's'} due</p></div><div class="answer"></div>`;
+  const list = review.querySelector('.answer');
+  let left = due.length;
+  for (const item of due) {
+    const holder = document.createElement('figure');
+    holder.className = 'figure';
+    list.append(holder);
+    drawQuiz(holder, item.quiz, item.course, () => {
+      left -= 1;
+      if (left) return;
+      const right = review.querySelectorAll('.figure.quiz[data-result="right"]').length;
+      const done = document.createElement('p');
+      done.className = 'practice-line';
+      done.innerHTML = `Done: <b>${right}</b> of ${due.length} right. ${right < due.length ? 'The ones you missed are due again now; the rest come back after a gap.' : 'They come back after a gap, a little longer each time.'}`;
+      review.append(done);
+    });
+  }
+}
+function closeReview() {
+  $('#review').classList.add('hidden');
+  $('#review').innerHTML = '';
+  $('#review-close').classList.add('hidden');
+  $('#practice').classList.remove('hidden');
+  loadPractice();
+}
+$('#review-close').addEventListener('click', closeReview);
+
+// Today: a short check-up of what you know, then how long to spend on what. The plan is
+// worked out on the server from the deadlines and the last week's answers, so it changes
+// as soon as the check-up is done.
+const span = minutes => minutes >= 60
+  ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
+  : `${minutes} min`;
+function drawPlan(plan) {
+  const total = plan.minutes
+    ? `<b>${span(plan.minutes)}</b> today` + (plan.wanted_minutes > plan.minutes
+      ? ` <span class="muted">(cut from ${span(plan.wanted_minutes)} to fit your ${span(plan.limit_minutes)} a day)</span>` : '')
+    : 'Nothing needs studying today.';
+  const blocks = plan.blocks.map(block => `<div class="practice-course">
+      <h3>${esc(block.course)} · ${esc(block.title)}<span class="today-time">${span(block.minutes)}</span></h3>
+      <p class="practice-line">${esc(block.reason)}</p>
+      ${block.topics.length ? `<p class="practice-line">Work on: <b>${esc(block.topics.join(', '))}</b></p>` : ''}
+    </div>`).join('');
+  const review = plan.review_due ? `<div class="practice-course">
+      <h3>Review<span class="today-time">${span(plan.review_minutes)}</span></h3>
+      <p class="practice-line"><b>${plan.review_due}</b> practice question${plan.review_due === 1 ? '' : 's'} due again. <a href="#practice">Open Practice</a></p>
+    </div>` : '';
+  $('#today-plan').innerHTML = `<div class="practice-course"><h3>Plan</h3><p class="practice-line">${total}</p></div>${blocks}${review}`;
+}
+function drawCheckup(checkup) {
+  const box = $('#today-checkup');
+  const count = checkup.questions.length;
+  const left = count - checkup.answered;
+  const body = !checkup.prepared
+    ? `<p class="practice-line">Today's check-up isn't ready yet.</p>
+       <div class="practice-actions"><button type="button" class="primary-button" id="checkup-make">Prepare it now</button></div>`
+    : left
+      ? `<p class="practice-line"><b>${count}</b> questions, about ${Math.max(2, Math.round(count * 0.8))} minutes${checkup.answered ? ` · <b>${checkup.answered}</b> answered` : ''}. Do it first: the plan below changes with how it goes.</p>
+         <div class="practice-actions"><button type="button" class="primary-button" id="checkup-start">${checkup.answered ? 'Carry on' : 'Start the check-up'}</button></div>`
+      : `<p class="practice-line">Done: <b>${checkup.right}</b> of ${count} right. The plan below takes it into account.</p>`;
+  box.innerHTML = `<div class="practice-course"><h3>Check-up</h3>${body}</div>`;
+  $('#checkup-make')?.addEventListener('click', async event => {
+    event.target.disabled = true;
+    event.target.textContent = 'Writing your questions, about a minute…';
+    try { await getJson('/practice/checkup', {method: 'POST'}) } catch (error) { toast(error.message || String(error), 'error') }
+    loadToday();
+  });
+  $('#checkup-start')?.addEventListener('click', () => startCheckup(checkup));
+}
+// The unanswered questions, one after another. They stay on the screen once answered, so
+// the last one's explanation can be read; only the summary and the plan are redrawn.
+function startCheckup(checkup) {
+  const list = $('#checkup-questions');
+  $('#checkup-start')?.closest('.practice-actions')?.remove();
+  list.innerHTML = '<div class="answer"></div>';
+  const open = checkup.questions.filter(question => !question.answered);
+  let left = open.length;
+  for (const question of open) {
+    const holder = document.createElement('figure');
+    holder.className = 'figure';
+    list.firstChild.append(holder);
+    drawQuiz(holder, question.quiz, question.course, () => {
+      left -= 1;
+      if (left) return;
+      // The last answer is still being kept; give it a moment before reading the result.
+      setTimeout(async () => {
+        try {
+          const [plan, done] = await Promise.all([getJson('/practice/plan'), getJson('/practice/checkup')]);
+          drawCheckup(done);
+          drawPlan(plan);
+        } catch (_) {}
+      }, 900);
+    });
+  }
+}
+async function loadToday() {
+  const box = $('#today');
+  let plan, checkup;
+  try { [plan, checkup] = await Promise.all([getJson('/practice/plan'), getJson('/practice/checkup')]) } catch (error) { box.innerHTML = `<div class="notice">${esc(error.message || error)}</div>`; return }
+  box.innerHTML = '<div id="today-checkup"></div><div id="checkup-questions"></div><div id="today-plan"></div>';
+  drawCheckup(checkup);
+  drawPlan(plan);
+}
+
+// The open conversation; follow-ups are sent with its id so the tutor sees earlier turns.
+let currentSession = null;
+
+// How deep answers go: remembered on this device, and shown on each answer.
+const DEPTHS = {quick: 'quick summary', detailed: 'study guide'};
+try { if (DEPTHS[localStorage.getItem('chat-depth')]) $('#chat-depth').value = localStorage.getItem('chat-depth') } catch (_) {}
+$('#chat-depth').addEventListener('change', event => {
+  try { localStorage.setItem('chat-depth', event.target.value) } catch (_) {}
+});
+
+function turnMeta(result, course, seconds) {
+  const where = [course ? esc(course) : '', DEPTHS[result.depth] || ''].filter(Boolean).join(' · ');
+  if (result.cached) return [where, 'saved answer, no tokens used · <button type="button" class="quiet-button" data-fresh>ask fresh</button>'].filter(Boolean).join(' · ');
+  const tokens = tokenNote(result.usage).replace(/^ · /, '');
+  return [where, seconds == null ? '' : `answered in ${seconds} s`, tokens].filter(Boolean).join(' · ');
+}
+
+// One question and its answer, appended to the thread.
+// A one-line, plain-text glimpse of an answer for a collapsed turn.
+function answerPreview(answer) {
+  const text = String(answer)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<details>[\s\S]*?<\/details>/g, ' ')
+    .replace(/\\[()[\]]|\$+/g, '')
+    // Common LaTeX symbols read as themselves; other commands lose their backslash.
+    .replace(/\\(cap|cup|mid|cdot|times|le|ge|ne|mu|sigma|bar)\b/g, (_, name) => ({cap: '∩', cup: '∪', mid: '|', cdot: '·', times: '×', le: '≤', ge: '≥', ne: '≠', mu: 'μ', sigma: 'σ', bar: ''})[name])
+    .replace(/\\([a-zA-Z]+)/g, '$1')
+    .replace(/[{}]/g, '')
+    .replace(/\[[^\]\n]+\.(?:pdf|txt|docx?|pptx|md|html|tex)[^\]]*\]/gi, '')
+    .replace(/[#*_>`|]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/ ([.,;:!?])/g, '$1')
+    .trim();
+  return text.length > 140 ? `${text.slice(0, 139)}…` : text;
+}
+
+// One question and its answer, appended to the thread. The question is a header that
+// collapses the answer, so a long conversation can be scanned by what was asked.
+function appendTurn(question, result, meta, images = [], course = null) {
+  const turn = document.createElement('article');
+  turn.className = 'turn';
+  turn.innerHTML = `<button type="button" class="turn-head" aria-expanded="true">
+      <span class="label">You asked</span>
+      <span class="turn-question">${esc(question)}</span>
+      <span class="turn-preview">${esc(answerPreview(result.answer))}</span>
+      <span class="turn-toggle" aria-hidden="true"></span>
+    </button>
+    <div class="turn-body">
+      <div class="answer-wrap">
+        ${turnImages(images)}
+        <p class="answer-meta">${meta}</p>
+        ${renderAnswer(result.answer, result.citations || [])}
+        ${renderSources(result.citations || [])}
+      </div>
+    </div>`;
+  $('#chat-thread').append(turn);
+  formatCode(turn.querySelector('.answer'));
+  drawFigures(turn.querySelector('.answer'), result.figures || [], course);
+  turn.querySelector('[data-fresh]')?.addEventListener('click', () => askFresh(question));
+  turn.querySelector('.turn-head').addEventListener('click', () => setTurnOpen(turn, turn.classList.contains('collapsed')));
+  updateThreadTools();
+  return turn;
+}
+
+function setTurnOpen(turn, open) {
+  turn.classList.toggle('collapsed', !open);
+  turn.querySelector('.turn-head').setAttribute('aria-expanded', String(open));
+}
+
+// "Collapse all / Expand all" appear once a conversation has more than one question.
+function updateThreadTools() {
+  const turns = $('#chat-thread').querySelectorAll('.turn').length;
+  $('#thread-tools').classList.toggle('hidden', turns < 2);
+  showToAsk();
+}
+
+// A long answer leaves the question box far above. Once it is out of sight in a
+// conversation, a button in the corner goes back to it, ready to type.
+function showToAsk() {
+  const box = $('#chat-question').getBoundingClientRect();
+  const inView = box.bottom > 0 && box.top < window.innerHeight;
+  const away = !inView && !$('#screen-ask').classList.contains('hidden') && $('#chat-thread').querySelector('.turn');
+  $('#to-ask').classList.toggle('hidden', !away);
+}
+window.addEventListener('scroll', showToAsk, {passive: true});
+window.addEventListener('resize', showToAsk);
+window.addEventListener('hashchange', () => setTimeout(showToAsk, 0));
+$('#to-ask').addEventListener('click', () => {
+  $('#chat-question').scrollIntoView({behavior: 'smooth', block: 'center'});
+  $('#chat-question').focus({preventScroll: true});
+});
+
+function setConversation(id) {
+  currentSession = id;
+  $('#chat-new').classList.toggle('hidden', !id);
+  $('#chat-question').placeholder = id
+    ? 'Ask a follow-up, e.g. why is that? or show me an example'
+    : 'e.g. Explain shear force, or what did Lecture 3 of SYDE 252 cover?';
+}
+
+function newChat() {
+  setConversation(null);
+  $('#chat-thread').innerHTML = '';
+  updateThreadTools();
+  $('#chat-question').value = '';
+  $('#chat-question').focus();
+}
+
+async function askChat(fresh = false, questionText = null) {
+  const button = $('#chat-ask');
+  const pictures = questionText === null ? attached : [];
+  // A picture on its own is a question too.
+  const question = (questionText ?? $('#chat-question').value).trim()
+    || (pictures.length ? 'Explain what this shows and how to work through it.' : '');
+  if (!question) { $('#chat-question').focus(); toast('Type a question first.'); return }
+  const course = $('#chat-course').value || null;
+  const depth = $('#chat-depth').value;
+  const done = setBusy(button, currentSession ? 'Asking follow-up' : 'Asking');
+  const pending = document.createElement('div');
+  $('#chat-thread').append(pending);
+  const progress = startWaiting(pending, course, pictures.length, depth);
+  pending.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  try {
+    const result = await getJson('/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({question, course_code: course, depth, fresh, session_id: currentSession, images: pictures.map(data_url => ({data_url}))})});
+    progress.stop();
+    pending.remove();
+    setConversation(result.session_id || null);
+    appendTurn(question, result, turnMeta(result, course, Math.round(progress.elapsed() / 1000)), result.images, course).scrollIntoView({behavior: 'smooth', block: 'start'});
+    $('#chat-question').value = '';
+    if (pictures.length) { attached = []; showAttached() }
+    loadChats();
+  } catch (error) {
+    progress.stop();
+    pending.innerHTML = `<div class="notice">${esc(error.message || error)}</div>`;
+  } finally {
+    done();
+  }
+}
+
+// A saved answer was reused; drop that one-turn chat and ask again from scratch.
+async function askFresh(question) {
+  const stale = currentSession;
+  newChat();
+  if (stale) await getJson(`/chat/sessions/${stale}`, {method: 'DELETE'}).catch(() => {});
+  await askChat(true, question);
+}
+
+async function openChat(id, row) {
+  await withRowBusy(row, async () => {
+    const session = await getJson(`/chat/sessions/${encodeURIComponent(id)}`);
+    newChat();
+    setConversation(session.id);
+    if (session.course_code) $('#chat-course').value = session.course_code;
+    for (const turn of session.turns) {
+      appendTurn(turn.question, turn.response, turnMeta(turn.response, turn.course_code, null) || esc(date(turn.asked_at)), turn.images, turn.course_code);
+    }
+    // Reopened chats show what was asked, with only the latest answer open.
+    const turns = [...$('#chat-thread').querySelectorAll('.turn')];
+    turns.slice(0, -1).forEach(turn => setTurnOpen(turn, false));
+    $('#chat-thread').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+}
+
+async function loadChats() {
+  const chats = await getJson('/chat/sessions').catch(() => []);
+  $('#chats').innerHTML = chats.length
+    ? chats.slice(0, 12).map(c => `<button class="row${c.id === currentSession ? ' current' : ''}" data-session="${esc(c.id)}"><span><b>${esc(c.title)}</b><span class="sub">${c.course_code ? `${esc(c.course_code)} · ` : ''}${c.turns} ${c.turns === 1 ? 'question' : 'questions'}</span></span><span class="side">${esc(ago(c.updated_at))}</span></button>`).join('')
+    : '<div class="empty">Your conversations with the tutor will appear here.</div>';
+}
+
+function showDetail(html) {
+  const screen = location.hash.slice(1) || 'ask';
+  const targetId = screen === 'upcoming' ? 'upcoming-detail' : screen === 'courses' ? 'courses-detail' : 'detail';
+  const detail = $(`#${targetId}`);
+  $(`#${targetId}-content`).innerHTML = html;
+  detail.classList.remove('hidden');
+}
+function closeDetail() {
+  const screen = location.hash.slice(1) || 'ask';
+  const id = screen === 'upcoming' ? 'upcoming-detail' : screen === 'courses' ? 'courses-detail' : 'detail';
+  $(`#${id}`).classList.add('hidden');
+}
+function openingDetail(what) {
+  showDetail(loading(`Opening ${what}`));
+  const screen = location.hash.slice(1) || 'ask';
+  const id = screen === 'upcoming' ? 'upcoming-detail' : screen === 'courses' ? 'courses-detail' : 'detail';
+  $(`#${id}`).scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+async function withRowBusy(row, work) {
+  row?.classList.add('busy');
+  try { await work() } finally { row?.classList.remove('busy') }
+}
+
+async function openCourse(id, name, row) {
+  openingDetail(name || 'course');
+  await withRowBusy(row, async () => {
+    const c = await getJson(`/courses/${encodeURIComponent(id)}`);
+    showDetail(`<div>
+      <div class="section-head"><div><p class="label">${esc(c.term || 'Course')}</p><h2>${esc(c.code || c.name)}: ${esc(c.name)}</h2></div><button class="secondary-button" data-close>Close</button></div>
+      <p class="stat"><b>${c.completed_assessments}</b> of <b>${c.assessments.length}</b> assessments completed · <b>${c.resources.length}</b> collected resources</p>
+      <h3>Your notes for this course</h3>
+      <p class="sub note-help">What your instructor said that isn't on LEARN, like what a midterm covers. The tutor reads these with every question about ${esc(c.code || c.name)}.</p>
+      <div id="course-notes">${notesList(c.notes || [], c.id)}</div>
+      <textarea id="course-note" aria-label="New note" maxlength="4000" placeholder="e.g. The midterm covers chapters 1-4; two R coding questions; 40 multiple choice."></textarea>
+      <div class="note-actions"><select id="note-about" aria-label="About"><option value="">About the whole course</option>${c.assessments.map(a => `<option value="${esc(a.title)}">About: ${esc(a.title)}</option>`).join('')}</select><button class="secondary-button" data-save-note="${esc(c.id)}">Add note</button></div>
+      <h3>Assessments</h3><div>${c.assessments.length ? c.assessments.map(a => `<button class="row" data-assessment="${esc(a.id)}" data-name="${esc(a.title)}"><span><b>${esc(a.title)}</b><span class="sub">${esc(a.type)} · ${esc(date(a.due_at))}</span></span><span class="side">${statusPill(a.status, a.due_at)}</span></button>`).join('') : '<div class="empty">No assessments found.</div>'}</div>
+      <h3>Coursework you have</h3>
+      <p class="sub">Add a PDF from your computer as searchable context for this course.</p>
+      <form class="course-upload" data-upload-course-pdf="${esc(c.id)}"><label class="label" for="course-pdf">PDF</label><input id="course-pdf" name="file" type="file" accept="application/pdf,.pdf" required><button class="secondary-button" type="submit">Add PDF</button></form>
+      <div>${c.resources.length ? c.resources.map(r => `<div class="resource"><b>${resourceLink(r)}</b> <span class="type">${esc(String(r.type || '').toLowerCase())}</span>${r.description ? `<div class="sub">${esc(r.description)}</div>` : ''}</div>`).join('') : '<div class="empty">No resources found.</div>'}</div>
+      <h3>Announcements</h3><div>${c.announcements.length ? c.announcements.slice(0, 10).map(a => `<div class="resource"><b>${esc(a.title)}</b><div class="sub">${esc(a.body || '')}</div></div>`).join('') : '<div class="empty">No announcements stored.</div>'}</div>
+    </div>`);
+  });
+}
+
+async function openAssessment(id, name, row) {
+  openingDetail(name || 'assessment');
+  await withRowBusy(row, async () => {
+    const a = await getJson(`/assessments/${encodeURIComponent(id)}`);
+    const action = a.status === 'COMPLETED'
+      ? `<button class="secondary-button" data-reopen="${esc(a.id)}">Mark not completed</button>`
+      : `<button class="primary-button" data-complete="${esc(a.id)}">Mark completed</button>`;
+    showDetail(`<div>
+      <div class="section-head"><div><p class="label">${esc(a.course)} · ${esc(a.type)}</p><h2>${esc(a.title)}</h2><p class="stat"><span class="mono">Due ${esc(date(a.due_at))} (${esc(until(a.due_at))})</span> · ${statusPill(a.status, a.due_at)}${a.weight_percent == null ? '' : ` · ${esc(a.weight_percent)}% of grade`}</p></div><div class="actions">${action}<button class="secondary-button" data-ask="${esc(`What should I review for the ${a.course} ${a.title}?`)}" data-course="${esc(a.course)}">Ask how to study for this</button><button class="secondary-button" data-close>Close</button></div></div>
+      ${a.description ? `<p class="stat">${esc(a.description)}</p>` : ''}
+      <h3>Your notes for this assessment</h3>
+      <p class="sub note-help">Add what your instructor said about ${esc(a.title)}. The tutor reads these with questions about ${esc(a.course)}.</p>
+      <div id="course-notes" data-assessment-id="${esc(a.id)}">${notesList(a.notes || [], a.course_id)}</div>
+      <textarea id="course-note" aria-label="New note" maxlength="4000" placeholder="e.g. Focus on chapters 1-4; bring a calculator."></textarea>
+      <input id="note-about" type="hidden" value="${esc(a.title)}">
+      <div class="note-actions"><button class="secondary-button" data-save-note="${esc(a.course_id)}">Add note</button></div>
+      <h3>Relevant coursework</h3><div>${a.coursework.length ? a.coursework.map(r => `<div class="resource"><b>${resourceLink(r)}</b> <span class="type">${esc(String(r.type || '').toLowerCase())}</span><div class="sub">${esc(r.match_reason)}</div>${r.description ? `<div class="sub">${esc(r.description)}</div>` : ''}</div>`).join('') : '<div class="empty">No matching course resources yet. Run sync after the instructor posts material.</div>'}</div>
+      <h3>How to study for it</h3><ul>${a.study_guidance.map(step => `<li>${esc(step)}</li>`).join('')}</ul>
+    </div>`);
+  });
+}
+
+async function markFromList(id, complete, button) {
+  const done = setBusy(button, 'Saving');
+  try {
+    await getJson(`/assessments/${encodeURIComponent(id)}/${complete ? 'complete' : 'reopen'}`, {method: 'POST'});
+    await load();
+    toast(complete ? '✓  Marked completed' : 'Marked not completed');
+  } catch (error) {
+    done();
+    toast(`Could not save this change: ${error.message || error}`, 'error');
+  }
+}
+
+async function changeStatus(id, action, button) {
+  const done = setBusy(button, 'Saving…');
+  try {
+    await getJson(`/assessments/${encodeURIComponent(id)}/${action}`, {method: 'POST'});
+    await load();
+    await openAssessment(id);
+    toast(action === 'complete' ? '✓  Marked completed' : 'Marked not completed');
+  } catch (error) {
+    done();
+    toast(`Could not save this change: ${error.message || error}`, 'error');
+  }
+}
+
+async function load() {
+  const data = await getJson('/api/dashboard');
+  $('#sign-out').hidden = !data.sign_in;
+  const sync = data.last_sync;
+  const open = data.assessments.filter(a => a.status !== 'COMPLETED').length;
+  $('#status-line').innerHTML = `<b>${data.courses.length}</b> courses · <b>${open}</b> assessments open · <b>${sync?.resources_found ?? 0}</b> files · `
+    + (sync?.finished_at ? `synced ${esc(ago(sync.finished_at))} <span class="muted">(${esc(date(sync.finished_at))})</span>` : 'not synced yet');
+
+  renderSuggestions(data);
+
+  const select = $('#chat-course');
+  const chosen = select.value;
+  select.innerHTML = '<option value="">All courses</option>' + data.courses.filter(c => c.code).map(c => `<option value="${esc(c.code)}">${esc(c.code)}</option>`).join('');
+  select.value = chosen;
+
+  const courses = [...data.courses].sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name, undefined, {numeric: true}));
+  $('#courses').innerHTML = courses.length ? courses.map(c => `<button class="row" data-course="${esc(c.id)}" data-name="${esc(c.code || c.name)}"><span><b>${esc(c.code || c.name)}</b><span class="sub">${esc(c.name)}</span></span><span class="side">${c.completed_assessment_count}/${c.assessment_count} done</span></button>`).join('') : '<div class="empty">Run sync to discover courses.</div>';
+  $('#changes').innerHTML = data.changes.length ? data.changes.map(c => `<div class="row"><span class="sub">${esc(c.description)}</span><span class="side">${esc(ago(c.detected_at))}</span></div>`).join('') : '<div class="empty">No stored change events yet.</div>';
+  $('#assessments').innerHTML = data.assessments.length ? `<table class="table"><thead><tr><th>Due</th><th>Assessment</th><th class="hide-sm">Course</th><th>Status</th></tr></thead><tbody>${data.assessments.map(a => `<tr class="${a.status === 'COMPLETED' ? 'done' : ''}" data-assessment="${esc(a.id)}" data-name="${esc(a.title)}"><td class="due" title="${esc(date(a.due_at))}">${esc(until(a.due_at))}</td><td><button class="link-button">${esc(a.title)}</button><span class="sub hide-lg"> · ${esc(a.course)}</span></td><td class="hide-sm">${esc(a.course)}</td><td class="status-cell">${statusPill(a.status, a.due_at)}${a.status === 'COMPLETED' ? `<button type="button" class="row-action" data-row-reopen="${esc(a.id)}" title="Mark not completed">Undo</button>` : `<button type="button" class="row-action" data-row-complete="${esc(a.id)}" title="Mark completed">Mark done</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">No assessments stored yet.</div>';
+}
+
+const fail = error => toast(error.message || String(error), 'error');
+$('#chat-ask').addEventListener('click', () => askChat());
+// A screenshot is pasted into the question, a file is dropped on the box, or chosen.
+$('#chat-question').addEventListener('paste', event => {
+  const files = [...(event.clipboardData?.items || [])].filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
+  if (files.some(file => file.type.startsWith('image/'))) { event.preventDefault(); attachFiles(files) }
+});
+const askBox = document.querySelector('.ask-box');
+['dragenter', 'dragover'].forEach(name => askBox.addEventListener(name, event => {
+  if (![...(event.dataTransfer?.types || [])].includes('Files')) return;
+  event.preventDefault();
+  askBox.classList.add('dropping');
+}));
+['dragleave', 'drop'].forEach(name => askBox.addEventListener(name, event => {
+  if (name === 'dragleave' && askBox.contains(event.relatedTarget)) return;
+  askBox.classList.remove('dropping');
+}));
+askBox.addEventListener('drop', event => {
+  if (!event.dataTransfer?.files?.length) return;
+  event.preventDefault();
+  attachFiles(event.dataTransfer.files);
+});
+$('#chat-attach').addEventListener('click', () => $('#chat-file').click());
+$('#chat-file').addEventListener('change', event => { attachFiles(event.target.files); event.target.value = '' });
+$('#chat-new').addEventListener('click', newChat);
+$('#thread-tools').addEventListener('click', event => {
+  const open = event.target.closest('[data-expand-all]') ? true : event.target.closest('[data-collapse-all]') ? false : null;
+  if (open !== null) $('#chat-thread').querySelectorAll('.turn').forEach(turn => setTurnOpen(turn, open));
+});
+$('#chats').addEventListener('click', event => {
+  const row = event.target.closest('[data-session]');
+  if (row) {
+    location.hash = 'ask';
+    openChat(row.dataset.session, row).catch(fail);
+  }
+});
+function fillQuestion(question, course) {
+  location.hash = 'ask';
+  // A suggested question starts its own conversation.
+  if (currentSession) newChat();
+  $('#chat-question').value = question;
+  $('#chat-course').value = course || '';
+  $('#chat-question').scrollIntoView({behavior: 'smooth', block: 'center'});
+  $('#chat-question').focus({preventScroll: true});
+}
+$('#try').addEventListener('click', event => {
+  const idea = event.target.closest('[data-ask]');
+  if (idea) fillQuestion(idea.dataset.ask, idea.dataset.course);
+});
+$('#chat-question').addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') askChat() });
+$('#courses').addEventListener('click', event => {
+  const row = event.target.closest('[data-course]');
+  if (row) openCourse(row.dataset.course, row.dataset.name, row).catch(fail);
+});
+$('#assessments').addEventListener('click', event => {
+  const action = event.target.closest('[data-row-complete], [data-row-reopen]');
+  if (action) {
+    // Marking done from the list should not also open the assessment.
+    event.stopPropagation();
+    const complete = action.hasAttribute('data-row-complete');
+    markFromList(complete ? action.dataset.rowComplete : action.dataset.rowReopen, complete, action);
+    return;
+  }
+  const row = event.target.closest('[data-assessment]');
+  if (row) openAssessment(row.dataset.assessment, row.dataset.name, row).catch(fail);
+});
+document.querySelector('main').addEventListener('click', event => {
+  const target = event.target.closest('button');
+  if (!target) return;
+  if (target.hasAttribute('data-close')) { closeDetail(); return }
+  if (target.dataset.ask) { fillQuestion(target.dataset.ask, target.dataset.course); return }
+  if (target.dataset.assessment) { openAssessment(target.dataset.assessment, target.dataset.name, target).catch(fail); return }
+  if (target.dataset.complete) { changeStatus(target.dataset.complete, 'complete', target); return }
+  if (target.dataset.reopen) { changeStatus(target.dataset.reopen, 'reopen', target); return }
+  if (target.dataset.saveNote) { saveCourseNote(target.dataset.saveNote, target); return }
+  if (target.dataset.deleteNote) deleteCourseNote(target.dataset.courseId, target.dataset.deleteNote, target);
+});
+document.querySelector('main').addEventListener('submit', event => {
+  const form = event.target.closest('[data-upload-course-pdf]');
+  if (!form) return;
+  event.preventDefault();
+  uploadCoursePdf(form.dataset.uploadCoursePdf, form).catch(fail);
+});
+async function uploadCoursePdf(courseId, form) {
+  const file = form.querySelector('input[type=file]').files[0];
+  if (!file) { toast('Choose a PDF first.'); return }
+  const button = form.querySelector('button[type=submit]');
+  const done = setBusy(button, 'Adding PDF');
+  try {
+    const body = new FormData();
+    body.append('file', file);
+    const result = await getJson(`/courses/${encodeURIComponent(courseId)}/resources/pdf`, {method: 'POST', body});
+    await openCourse(courseId);
+    toast(result.indexing_started ? 'PDF added. It is being indexed for this course.' : 'PDF added. Use Re-index files after the current job finishes.');
+  } finally {
+    done();
+  }
+}
+function notesList(notes, courseId) {
+  if (!notes.length) return '<div class="empty">No notes yet.</div>';
+  return notes.map(n => `<div class="resource"><b>${esc(n.about || 'Course')}</b> <span class="type">${esc(date(n.added))}</span>
+    <button type="button" class="row-action" data-delete-note="${esc(n.id)}" data-course-id="${esc(courseId)}">Delete</button>
+    <div class="sub note-text">${esc(n.text)}</div></div>`).join('');
+}
+
+async function saveCourseNote(id, button) {
+  const panel = button.closest('.detail');
+  const input = panel.querySelector('#course-note');
+  const list = panel.querySelector('#course-notes');
+  const text = input.value.trim();
+  if (!text) { input.focus(); toast('Type the note first.'); return }
+  const done = setBusy(button, 'Saving');
+  try {
+    await getJson(`/courses/${encodeURIComponent(id)}/notes`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text, about: $('#note-about').value || null})});
+    if (input.value.trim() === text) input.value = '';
+    await refreshNotes(list, id);
+    toast('Note saved. The tutor will use it for this course.');
+  } catch (error) {
+    toast(error.message || String(error), 'error');
+  } finally {
+    done();
+  }
+}
+
+async function refreshNotes(list, courseId) {
+  const assessmentId = list.dataset.assessmentId;
+  const notes = assessmentId
+    ? (await getJson(`/assessments/${encodeURIComponent(assessmentId)}`)).notes
+    : await getJson(`/courses/${encodeURIComponent(courseId)}/notes`);
+  if (list.isConnected) list.innerHTML = notesList(notes || [], courseId);
+}
+
+async function deleteCourseNote(courseId, noteId, button) {
+  const list = button.closest('.detail').querySelector('#course-notes');
+  try {
+    await getJson(`/courses/${encodeURIComponent(courseId)}/notes/${encodeURIComponent(noteId)}`, {method: 'DELETE'});
+    await refreshNotes(list, courseId);
+    toast('Note deleted');
+  } catch (error) {
+    toast(error.message || String(error), 'error');
+  }
+}
+
+loadChats();
+watchJob();
+if (location.hash === '#practice') loadPractice();
+if (location.hash === '#today') loadToday();
+load().catch(error => {
+  $('#status-line').textContent = 'Could not load your courses.';
+  fail(error);
+});
+</script>
+</body>
+</html>
