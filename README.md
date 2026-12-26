@@ -398,6 +398,12 @@ uv run study-agent submissions
 
 ## Run it on a home server
 
+```sh
+git clone https://github.com/aaravhmodi/study-agent-selfhost && cd study-agent-selfhost
+```
+
+Built for University of Waterloo LEARN. Other schools need changes to the sync.
+
 The dashboard and tutor can run on an always-on machine with Docker, so they are there from any of your devices. The server can sync LEARN too, with a browser of its own that you sign in to.
 
 On the server, put the code in a folder with a `.env` holding `OPENAI_API_KEY`, the server's Tailscale address as `TAILSCALE_IP` and a `DASHBOARD_PASSWORD` of 12 characters or more. Copy `data/` beside it, create an empty `browser-profile/` folder there, and start it:
