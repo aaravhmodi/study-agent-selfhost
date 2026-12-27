@@ -24,6 +24,12 @@ then answers your questions from the files your instructors posted.
 
 </div>
 
+## Architecture diagram
+
+[![Architecture diagram of aaravhmodi/study-agent-selfhost](https://gitdiagram.com/aaravhmodi/study-agent-selfhost/diagram.png)](https://gitdiagram.com/aaravhmodi/study-agent-selfhost)
+
+Drawn from the code by [GitDiagram](https://gitdiagram.com/aaravhmodi/study-agent-selfhost). Click the picture to explore it.
+
 ## What it does
 
 StudyAgent keeps track of your University of Waterloo courses and tutors you from their own materials: active courses, announcements, due dates and every file posted. It runs on one computer, or on an always-on home server that you reach from any device.
